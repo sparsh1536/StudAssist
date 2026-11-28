@@ -4,7 +4,14 @@ import { createClient } from '@/utils/supabase/server';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    if (typeof body.phone !== 'string' || !/^[6-9][0-9]{9}$/.test(body.phone)) {
+      return NextResponse.json({ error: 'Enter a valid 10-digit Indian mobile number.' }, { status: 400 });
+    }
     const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user || !user.phone || user.phone !== '+91' + body.phone || !user.phone_confirmed_at) {
+      return NextResponse.json({ error: 'Verify this phone number with the SMS code before creating an order.' }, { status: 401 });
+    }
     const { data, error } = await supabase.rpc('create_student_order', {
       p_student_name: body.name,
       p_student_phone: body.phone,
