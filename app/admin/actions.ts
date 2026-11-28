@@ -29,7 +29,7 @@ export async function updateOrder(formData: FormData) {
   const { data: verifiedPayments, error: paymentError } = await supabase.from('payments').select('amount_paise').eq('order_id',id).eq('status','succeeded');
   if (paymentError) throw new Error('Could not verify payment ledger.');
   const paid = (verifiedPayments || []).reduce((sum,p) => sum + p.amount_paise,0);
-  if (status === 'in_progress' && paid < order.advance_amount_paise) throw new Error('The booking advance must be verified before work starts.');
+  if (['in_progress','ready_for_delivery'].includes(status) && paid < order.advance_amount_paise) throw new Error('The booking advance must be verified before work starts.');
   if (status === 'completed' && paid < order.total_amount_paise) throw new Error('The full payment must be verified before completing an order.');
   const { error } = await supabase.from('orders').update({ status, last_status_note: note || null, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) throw new Error('Order update failed.');
