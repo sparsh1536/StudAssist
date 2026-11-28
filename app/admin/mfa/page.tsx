@@ -38,7 +38,7 @@ export default function AdminMfaPage() {
         return;
       }
 
-      const pending = factors?.totp?.find(f => f.status === 'unverified');
+      const pending = factors?.all?.find(f => f.factor_type === 'totp' && f.status === 'unverified');
       if (pending) await supabase.auth.mfa.unenroll({ factorId: pending.id });
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'StudAssist Admin' });
       if (!alive) return;
