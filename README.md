@@ -30,7 +30,7 @@ Student-facing order intake and private order tracking for custom college presen
 
 ## Not yet production-ready
 - Online payments are not activated. Razorpay key ID, key secret, and webhook secret are required before checkout and verified payment webhooks can be enabled.
-- Vercel project creation is currently blocked by a permission error for the connected team. Configure the project and environment variables after access is granted.
+- Vercel project is connected to the GitHub repository. Confirm the latest production deployment and configure its environment variables before accepting real orders.
 - Run and pass a production build and security acceptance tests before taking real orders.
 - Configure Supabase Auth leaked-password protection and production redirect URLs.
 - Configure a CAPTCHA / edge-level abuse control before opening the public order form widely.
