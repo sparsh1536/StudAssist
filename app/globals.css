@@ -43,3 +43,46 @@
 .adminGrid h2{font-size:19px;margin:14px 0 8px}
 .adminGrid p{font-size:13px;line-height:1.55;color:#667085;margin:0}
 @media(max-width:700px){.adminGrid{grid-template-columns:1fr}.adminAuthCard{padding:25px}.adminContent{margin:35px auto}}
+
+
+.priceFoot{font-size:13px;text-align:center;color:#77788a;margin:24px 0 0}
+.formError{background:#fff1f0;border:1px solid #ffd1cc;color:#b42318;border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5}
+.trackingSecret{display:grid;gap:7px;text-align:left;border:1px solid #e4e7ec;border-radius:12px;padding:16px;margin:18px 0;background:#fafafa}
+.trackingSecret small{font-size:10px;letter-spacing:1.2px;color:#667085;font-weight:800}
+.trackingSecret strong{font-size:20px;color:#101828;margin-bottom:8px}
+.trackingSecret code{font-size:12px;overflow-wrap:anywhere;background:#f2f4f7;padding:10px;border-radius:7px}
+.trackedResult{margin-top:20px;padding:18px;border:1px solid #eaecf0;border-radius:12px}
+.trackedResult p{color:#475467;line-height:1.5;margin:8px 0}
+.statusLine{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.statusLine span{font-size:12px;text-transform:capitalize;background:#eff8ff;color:#175cd3;padding:6px 9px;border-radius:6px}
+.adminTopRight{display:flex;align-items:center;gap:18px;font-size:12px;color:#667085}
+.adminStats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}
+.adminStats article{background:white;border:1px solid #eaecf0;border-radius:11px;padding:18px}
+.adminStats span,.adminSectionHead span{display:block;font-size:10px;letter-spacing:1.1px;font-weight:800;color:#667085}
+.adminStats strong{display:block;font-size:27px;margin-top:10px;color:#101828}
+.adminSectionHead{display:flex;justify-content:space-between;align-items:center;margin:34px 0 14px}
+.adminSectionHead h2{font-size:21px;margin:0}
+.adminEmpty{padding:34px;text-align:center;background:white;border:1px dashed #d0d5dd;border-radius:12px;color:#667085}
+.adminOrders{display:grid;gap:16px}
+.adminOrder{background:white;border:1px solid #eaecf0;border-radius:13px;padding:20px}
+.adminOrderHead{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #eaecf0;padding-bottom:14px}
+.adminOrderHead>div{display:grid;gap:4px}
+.adminOrderHead strong{font-size:16px}
+.adminOrderHead span,.adminOrderGrid span{font-size:12px;color:#667085}
+.adminStatus{font-size:11px;text-transform:capitalize;padding:6px 9px;border-radius:6px;background:#f2f4f7;color:#344054}
+.adminStatus.in_progress{background:#eff8ff;color:#175cd3}
+.adminStatus.ready_for_delivery{background:#ecfdf3;color:#067647}
+.adminOrderGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:18px 0}
+.adminOrderGrid>div{display:grid;gap:5px;align-content:start}
+.adminOrderGrid small{font-size:9px;letter-spacing:1px;font-weight:800;color:#98a2b3}
+.adminOrderGrid b{font-size:13px;color:#344054}
+.adminInstructions{font-size:12px;color:#667085;background:#f9fafb;padding:10px;border-radius:8px}
+.adminUpdateForm,.adminUpload,.adminFile{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.adminUpdateForm input,.adminUpdateForm select{min-width:0;flex:1;border:1px solid #d0d5dd;border-radius:8px;padding:10px;background:white;font:inherit;font-size:12px}
+.adminSmallButton{border:0;background:#182230;color:white;padding:10px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.adminSmallButton.secondary{background:#f2f4f7;color:#344054}
+.adminUpload{border-top:1px solid #eaecf0;padding-top:12px}
+.adminUpload label{display:flex;gap:8px;align-items:center;font-size:12px;color:#475467;flex:1;flex-wrap:wrap}
+.adminUpload input{font-size:11px;max-width:100%}
+.adminFile{justify-content:space-between;background:#f9fafb;padding:9px 11px;border-radius:8px;font-size:12px;color:#475467}
+@media(max-width:700px){.adminStats{grid-template-columns:1fr}.adminOrderGrid{grid-template-columns:1fr}.adminTopRight>span{display:none}.adminUpdateForm{display:grid;grid-template-columns:1fr}.adminUpdateForm>*{width:100%}}
