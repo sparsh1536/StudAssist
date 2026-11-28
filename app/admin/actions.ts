@@ -24,6 +24,13 @@ export async function updateOrder(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(id) || !['awaiting_advance','in_progress','ready_for_delivery','completed','cancelled'].includes(status)) {
     throw new Error('Invalid order update.');
   }
+  const { data: order, error: orderError } = await supabase.from('orders').select('total_amount_paise,advance_amount_paise').eq('id',id).maybeSingle();
+  if (orderError || !order) throw new Error('Order not found.');
+  const { data: verifiedPayments, error: paymentError } = await supabase.from('payments').select('amount_paise').eq('order_id',id).eq('status','succeeded');
+  if (paymentError) throw new Error('Could not verify payment ledger.');
+  const paid = (verifiedPayments || []).reduce((sum,p) => sum + p.amount_paise,0);
+  if (status === 'in_progress' && paid < order.advance_amount_paise) throw new Error('The booking advance must be verified before work starts.');
+  if (status === 'completed' && paid < order.total_amount_paise) throw new Error('The full payment must be verified before completing an order.');
   const { error } = await supabase.from('orders').update({ status, last_status_note: note || null, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) throw new Error('Order update failed.');
   await supabase.from('audit_logs').insert({ actor_user_id: user.id, action: 'order_status_updated', entity_type: 'order', entity_id: id, metadata: { status } });
