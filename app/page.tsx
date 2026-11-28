@@ -12,6 +12,7 @@ const services = [
 const subjects = ['Biotechnology','Data Structures & Algorithms (DSA)','LTPS','Mathematics','Computer Organization & Architecture (COA)','Design Thinking','Engineering Physics','Other'];
 
 type OrderResult = { public_id:string; access_token:string; total_amount_paise:number; advance_amount_paise:number; balance_amount_paise:number };
+type DownloadFile = {id:string;fileName:string;url:string;expiresIn:number};
 type TrackedOrder = { public_id:string; service_code:string; subject:string; topic:string; deadline:string; status:string; last_status_note:string|null; total_amount_paise:number; advance_amount_paise:number; balance_amount_paise:number; paid_amount_paise:number };
 
 export default function Home() {
@@ -24,6 +25,7 @@ export default function Home() {
   const [orderId,setOrderId] = useState('');
   const [accessToken,setAccessToken] = useState('');
   const [tracked,setTracked] = useState<TrackedOrder|null>(null);
+  const [downloads,setDownloads] = useState<DownloadFile[]>([]);
   const [trackBusy,setTrackBusy] = useState(false);
   const chosen = services.find(s=>s.id===service)!;
 
@@ -42,16 +44,20 @@ export default function Home() {
     finally { setBusy(false); }
   }
   async function track(e:React.FormEvent) {
-    e.preventDefault(); setTrackBusy(true); setError(''); setTracked(null);
+    e.preventDefault(); setTrackBusy(true); setError(''); setTracked(null); setDownloads([]);
     try {
       const response=await fetch('/api/orders/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId,accessToken})});
       const result=await response.json(); if(!response.ok) throw new Error(result.error||'Could not find order.');
       setTracked(result.order);
+      const fileResponse = await fetch('https://hljfcwmuugxadbfdnnet.supabase.co/functions/v1/student-downloads',{
+        method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_vOhCccmtFvlrTrCQWDYJiA_0_OINciZ'},body:JSON.stringify({orderId,accessToken})
+      });
+      if(fileResponse.ok){const fileData=await fileResponse.json();setDownloads(fileData.files||[]);}
     } catch(err) { setError(err instanceof Error?err.message:'Tracking failed.'); }
     finally { setTrackBusy(false); }
   }
   function open(kind:'order'|'track') { setError('');setOrder(null);setTracked(null);setModal(kind); }
-  function close(){setModal(null);setOrder(null);setTracked(null);setError('');}
+  function close(){setModal(null);setOrder(null);setTracked(null);setDownloads([]);setError('');}
   async function copyTracking(){if(!order)return;await navigator.clipboard.writeText('Order ID: '+order.public_id+'\nPrivate tracking key: '+order.access_token);setCopied(true);}
 
   return <main>
@@ -99,7 +105,7 @@ export default function Home() {
       {error&&<p className="formError" role="alert">{error}</p>}<button className="btn" style={{width:'100%'}} disabled={busy}>{busy?'Creating secure order…':'Create Order Request'}</button></form>}
       {modal==='order'&&order&&<div className="success"><div className="successIcon"><LockKeyhole size={42}/></div><h2>Order created</h2><p className="muted">Save both details below. Your private tracking key is shown only once.</p><div className="trackingSecret"><small>ORDER REFERENCE</small><strong>{order.public_id}</strong><small>PRIVATE TRACKING KEY</small><code>{order.access_token}</code></div><div className="notice">Total ₹{order.total_amount_paise/100} · Advance ₹{order.advance_amount_paise/100} · Balance ₹{order.balance_amount_paise/100}. No payment has been collected.</div><button className="btn" onClick={copyTracking}><Copy size={16} style={{verticalAlign:'middle',marginRight:8}}/>{copied?'Copied tracking details':'Copy tracking details'}</button></div>}
       {modal==='track'&&<><form onSubmit={track}><div className="formgrid"><div className="field full"><label>Order reference</label><input value={orderId} onChange={e=>setOrderId(e.target.value)} placeholder="SA-XXXXXXXXXX" required/></div><div className="field full"><label>Private tracking key</label><input value={accessToken} onChange={e=>setAccessToken(e.target.value)} minLength={64} maxLength={64} placeholder="64-character key" required/></div></div>{error&&<p className="formError" role="alert">{error}</p>}<button className="btn" style={{width:'100%',marginTop:16}} disabled={trackBusy}>{trackBusy?'Checking…':'Track securely'}</button></form>
-        {tracked&&<div className="trackedResult"><div className="statusLine"><b>{tracked.public_id}</b><span>{tracked.status.replaceAll('_',' ')}</span></div><p>{tracked.service_code} · {tracked.subject}</p><p>{tracked.topic}</p><p>Deadline: {tracked.deadline}</p>{tracked.last_status_note&&<div className="notice">{tracked.last_status_note}</div>}<p>Paid: ₹{tracked.paid_amount_paise/100} · Remaining: ₹{Math.max(0,tracked.total_amount_paise-tracked.paid_amount_paise)/100}</p></div>}
+        {tracked&&<div className="trackedResult"><div className="statusLine"><b>{tracked.public_id}</b><span>{tracked.status.replaceAll('_',' ')}</span></div><p>{tracked.service_code} · {tracked.subject}</p><p>{tracked.topic}</p><p>Deadline: {tracked.deadline}</p>{tracked.last_status_note&&<div className="notice">{tracked.last_status_note}</div>}{downloads.length>0&&<div className="studentDownloads"><b>Your files are ready</b>{downloads.map(file=><a key={file.id} href={file.url} target="_blank" rel="noreferrer">{file.fileName}<small>Secure link expires in 60 seconds</small></a>)}</div>}<p>Paid: ₹{tracked.paid_amount_paise/100} · Remaining: ₹{Math.max(0,tracked.total_amount_paise-tracked.paid_amount_paise)/100}</p></div>}
       </>}
     </div></div>}
   </main>;
