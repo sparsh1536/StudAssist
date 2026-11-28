@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createClient } from '@/utils/supabase/client';
 import { GraduationCap, Plus, Search, Zap, ShieldCheck, Headphones, FileText, X, CheckCircle2, ArrowRight, Clock3, Copy, LockKeyhole } from 'lucide-react';
 
 const services = [
@@ -22,6 +23,9 @@ export default function Home() {
   const [error,setError] = useState('');
   const [order,setOrder] = useState<OrderResult|null>(null);
   const [copied,setCopied] = useState(false);
+  const [otp,setOtp] = useState('');
+  const [otpSent,setOtpSent] = useState(false);
+  const [pendingOrder,setPendingOrder] = useState<Record<string,unknown>|null>(null);
   const [orderId,setOrderId] = useState('');
   const [accessToken,setAccessToken] = useState('');
   const [tracked,setTracked] = useState<TrackedOrder|null>(null);
@@ -32,15 +36,25 @@ export default function Home() {
   async function submit(e:React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError('');
     const fd = new FormData(e.currentTarget);
+    const payload = {name:fd.get('name'),phone:fd.get('phone'),studentId:fd.get('studentId'),service,subject:fd.get('subject'),topic:fd.get('topic'),deadline:fd.get('deadline'),instructions:fd.get('instructions')};
     try {
-      const response = await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        name:fd.get('name'),phone:fd.get('phone'),studentId:fd.get('studentId'),service,
-        subject:fd.get('subject'),topic:fd.get('topic'),deadline:fd.get('deadline'),instructions:fd.get('instructions')
-      })});
-      const result = await response.json();
-      if(!response.ok) throw new Error(result.error||'Order could not be created.');
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOtp({ phone: '+91'+String(payload.phone), options: { shouldCreateUser: true } });
+      if(error) throw error;
+      setPendingOrder(payload); setOtpSent(true);
+    } catch(err) { setError(err instanceof Error?err.message:'Could not send verification code.'); }
+    finally { setBusy(false); }
+  }
+  async function verifyAndCreateOrder(e:React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if(!pendingOrder) return; setBusy(true); setError('');
+    try {
+      const supabase=createClient();
+      const {error:verifyError}=await supabase.auth.verifyOtp({phone:'+91'+String(pendingOrder.phone),token:otp,type:'sms'});
+      if(verifyError) throw verifyError;
+      const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pendingOrder)});
+      const result=await response.json(); if(!response.ok) throw new Error(result.error||'Order could not be created.');
       setOrder(result.order);
-    } catch(err) { setError(err instanceof Error?err.message:'Something went wrong.'); }
+    } catch(err) { setError(err instanceof Error?err.message:'Verification failed.'); }
     finally { setBusy(false); }
   }
   async function track(e:React.FormEvent) {
@@ -92,7 +106,7 @@ export default function Home() {
 
     {modal&&<div className="modalBack" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className="modal">
       <div className="modalHead"><div><h2 style={{margin:'0 0 4px'}}>{modal==='order'?'Place an Order':'Track Your Order'}</h2><small className="muted">{modal==='order'?'Share your requirements to create a request.':'Your order ID alone is not enough. Enter your private tracking key too.'}</small></div><button className="close" onClick={close}><X size={19}/></button></div>
-      {modal==='order'&&!order&&<form onSubmit={submit}><div className="formgrid">
+      {modal==='order'&&!order&&!otpSent&&<form onSubmit={submit}><div className="formgrid">
         <div className="field full"><label>Choose your service</label><select value={service} onChange={e=>setService(e.target.value)}>{services.map(s=><option value={s.id} key={s.id}>{s.name} — ₹{s.price}</option>)}</select></div>
         <div className="field"><label>Full name</label><input name="name" required minLength={2} maxLength={100} placeholder="Your name"/></div>
         <div className="field"><label>Phone number</label><input name="phone" required type="tel" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number"/></div>
@@ -102,7 +116,8 @@ export default function Home() {
         <div className="field"><label>Deadline</label><input name="deadline" required type="date" min={new Date().toISOString().split('T')[0]}/></div>
         <div className="field"><label>Additional instructions</label><input name="instructions" maxLength={1500} placeholder="Requirements, format, etc."/></div>
       </div><div className="notice">Total: ₹{chosen.price} · Booking advance: ₹100 · Balance: ₹{chosen.price-100}. This creates an order request; online payment is not enabled yet.</div>
-      {error&&<p className="formError" role="alert">{error}</p>}<button className="btn" style={{width:'100%'}} disabled={busy}>{busy?'Creating secure order…':'Create Order Request'}</button></form>}
+      {error&&<p className="formError" role="alert">{error}</p>}<button className="btn" style={{width:'100%'}} disabled={busy}>{busy?'Sending verification code…':'Verify phone & continue'}</button></form>}
+      {modal==='order'&&!order&&otpSent&&<form onSubmit={verifyAndCreateOrder}><p className="notice">We sent a one-time code to +91 {String(pendingOrder?.phone||'')}. Verify your phone to create this order.</p><div className="field"><label>SMS verification code</label><input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6} required placeholder="6-digit OTP"/></div>{error&&<p className="formError" role="alert">{error}</p>}<button className="btn" style={{width:'100%'}} disabled={busy||otp.length!==6}>{busy?'Verifying…':'Verify & create order'}</button></form>}
       {modal==='order'&&order&&<div className="success"><div className="successIcon"><LockKeyhole size={42}/></div><h2>Order created</h2><p className="muted">Save both details below. Your private tracking key is shown only once.</p><div className="trackingSecret"><small>ORDER REFERENCE</small><strong>{order.public_id}</strong><small>PRIVATE TRACKING KEY</small><code>{order.access_token}</code></div><div className="notice">Total ₹{order.total_amount_paise/100} · Advance ₹{order.advance_amount_paise/100} · Balance ₹{order.balance_amount_paise/100}. No payment has been collected.</div><button className="btn" onClick={copyTracking}><Copy size={16} style={{verticalAlign:'middle',marginRight:8}}/>{copied?'Copied tracking details':'Copy tracking details'}</button></div>}
       {modal==='track'&&<><form onSubmit={track}><div className="formgrid"><div className="field full"><label>Order reference</label><input value={orderId} onChange={e=>setOrderId(e.target.value)} placeholder="SA-XXXXXXXXXX" required/></div><div className="field full"><label>Private tracking key</label><input value={accessToken} onChange={e=>setAccessToken(e.target.value)} minLength={64} maxLength={64} placeholder="64-character key" required/></div></div>{error&&<p className="formError" role="alert">{error}</p>}<button className="btn" style={{width:'100%',marginTop:16}} disabled={trackBusy}>{trackBusy?'Checking…':'Track securely'}</button></form>
         {tracked&&<div className="trackedResult"><div className="statusLine"><b>{tracked.public_id}</b><span>{tracked.status.replaceAll('_',' ')}</span></div><p>{tracked.service_code} · {tracked.subject}</p><p>{tracked.topic}</p><p>Deadline: {tracked.deadline}</p>{tracked.last_status_note&&<div className="notice">{tracked.last_status_note}</div>}{downloads.length>0&&<div className="studentDownloads"><b>Your files are ready</b>{downloads.map(file=><a key={file.id} href={file.url} target="_blank" rel="noreferrer">{file.fileName}<small>Secure link expires in 60 seconds</small></a>)}</div>}<p>Paid: ₹{tracked.paid_amount_paise/100} · Remaining: ₹{Math.max(0,tracked.total_amount_paise-tracked.paid_amount_paise)/100}</p></div>}
